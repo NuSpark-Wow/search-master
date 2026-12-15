@@ -41,7 +41,6 @@ h1{font-family:'Lora',Georgia,serif;font-weight:700;text-align:center;font-size:
 .picker.open{display:block}
 .home h1{font-size:clamp(22px,2.5vw,30px);margin-bottom:6px}
 .home .sub{font-size:16px;margin-bottom:10px}
-.card.home{padding:24px 22px 22px;display:flex;flex-direction:column;justify-content:center}
 .home .grid .pbtn{padding:10px 4px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .pbtn{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.14);color:var(--cream);border-radius:16px;padding:12px 6px;cursor:pointer;font-family:inherit;transition:.15s}
@@ -171,6 +170,32 @@ code,.q{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .warnline{margin:-8px 0 14px;color:var(--gold)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:var(--gold);color:var(--em2);font-weight:700;padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Home bar: same size and shape as The Answer Man widget */
+.card.home{background:#06291F;padding:12px;border-radius:22px;box-shadow:0 0 0 2px rgba(242,179,61,.35),0 10px 28px rgba(7,61,46,.35)}
+.hbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+.hlabel{border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 10px;background-image:linear-gradient(135deg,#17936B 0%,#0F6E51 55%,#0A5640 100%);color:#fff}
+.hlabel .hico{font-size:34px;line-height:1;display:inline-block;animation:hbob 2.8s ease-in-out infinite}
+@keyframes hbob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){.hlabel .hico{animation:none}}
+.hlabel .hsmall{font-size:18px;font-weight:700;margin-top:6px;opacity:.97}
+.hlabel .hbig{font-size:27px;font-weight:900;margin-top:2px;letter-spacing:.2px;text-shadow:0 2px 0 rgba(0,0,0,.15);font-family:'Inter';line-height:1.15}
+.htile{min-width:0;background:#0C4A38;border-radius:16px;padding:16px 16px 14px;display:flex;flex-direction:column;justify-content:center}
+.htile .ask{border-radius:12px;padding:14px 18px;font-size:18px;background:#F7F3E8;color:#073D2E;border-color:transparent}
+.htile .ask .chev{color:#0F6E51}
+.htile .ask:hover{border-color:var(--gold)}
+.htile .plat{text-align:left;font-size:15px;margin:10px 0 0;color:#dff2ea}
+.htile .plat b{color:var(--gold)}
+.htile .grid{grid-template-columns:repeat(4,1fr)}
+.htile .try{text-align:left;margin-top:10px}
+@media(max-width:640px){
+  .hbar{grid-template-columns:minmax(0,1fr)}
+  .hlabel{flex-direction:row;gap:10px;padding:12px}
+  .hlabel .hsmall{display:none}
+  .hlabel .hbig{font-size:21px;margin:0}
+  .hlabel .hico{font-size:26px}
+  .htile .grid{grid-template-columns:repeat(2,1fr)}
+}
 @media(max-width:480px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){
   .card{padding:26px 16px 22px;border-radius:22px}
@@ -352,6 +377,97 @@ google:{
   url:q=>google(q),
   how:a=>['Tap <b>Copy</b>.','Go to <b>google.com</b>.','Paste into the search bar and press <b>Enter</b>.','Want newer results? Tap <b>Tools</b> under the search bar and pick <b>Past year</b>.',SAVE_TIP],
   examples:[{label:'CRM software with a free trial',a:{need:'CRM software',phrase:'free trial',opts:['top'],proof:['rev'],ex:'enterprise'}}]
+},
+bing:{
+  name:'Bing',ps:'Microsoft search',ic:'🔎',aiAfter:'need',
+  tip:'Bing reads quotes, OR and the minus sign just like Google, plus its own tricks like intitle: and filetype:.',
+  steps:[
+    {k:'need',coach:'exact',label:'What are you looking for?',type:'text',ex:'small business plan template · how solar panels work · MBA programs',req:true},
+    {k:'phrase',label:'Any words that must stay together? (optional)',type:'text',ex:'step by step · free trial · user guide',tip:PHRASE_TIP},
+    {k:'kind',label:'What kind of page?',type:'single',chips:[{v:'',l:'Any page'},{v:'pdf',l:'PDFs only'},{v:'title',l:'Topic in the title'},{v:'ppt',l:'Slide decks'}]},
+    {k:'yr',label:'Only recent pages?',type:'single',chips:[{v:'',l:'Any time'},{v:'y',l:'This year'}]},
+    {k:'ex',label:'Anything to leave out? (optional)',type:'text',ex:'jobs, paid, login',split:true}
+  ],
+  build(a){const p=[];const t=clean(a.need);
+    if(a.kind==='title'&&t)p.push([`intitle:${qt(t)}`,'Only pages with your words in the title. Fewer, more on-topic results.']);
+    else p.push(...topicPart(a,'need','Bing'));
+    p.push(...aiParts(a));
+    p.push(...phraseParts(a.phrase));
+    if(a.kind==='pdf')p.push(['filetype:pdf','Only PDF files. Great for guides, reports and manuals.']);
+    if(a.kind==='ppt')p.push(['filetype:pptx','Only PowerPoint slide decks.']);
+    if(a.yr)p.push([YEAR,'Pages with this year in them tend to be newer.']);
+    p.push(...minusList(a));
+    return p;},
+  lazy:a=>clean(a.need),
+  url:q=>'https://www.bing.com/search?q='+enc(q),
+  how:a=>['Tap <b>Copy</b>.','Go to <b>bing.com</b> (or type in the Microsoft Edge address bar).','Paste and press <b>Enter</b>.','Want newer results? Use the <b>Date</b> filter under the search bar.',SAVE_TIP],
+  examples:[{label:'A free small business plan template (PDF)',a:{need:'small business plan template',phrase:'',kind:'pdf',yr:'',ex:'paid'}}]
+},
+tiktok:{
+  name:'TikTok',ps:'Short videos',ic:'🎵',aiAfter:'topic',aiSingle:true,
+  tip:'TikTok ignores quotes and minus signs. Plain words, hashtags and its Filters do the work. Need it stricter? We add a Google version too.',
+  steps:[
+    {k:'topic',coach:'specific',label:'What do you want to watch?',type:'text',ex:'clean grout · easy dinner ideas · learn guitar chords · budget travel',req:true},
+    {k:'type',label:'What kind of video?',type:'single',chips:[{v:'',l:'Any'},{v:'how to',l:'How to'},{v:'tips',l:'Tips'},{v:'hack',l:'Hacks'},{v:'review',l:'Review'},{v:'explained',l:'Explained'}]},
+    {k:'tag',label:'Any hashtags? (optional)',type:'text',ex:'cleantok · booktok · learnontiktok (no # needed)',split:true},
+    {k:'ex',label:'Anything to leave out? (optional, used in the Google version)',type:'text',ex:'ad, giveaway',split:true}
+  ],
+  build(a){const p=[];
+    if(a.type==='how to')p.push(['how to','“How to” goes in front, the way creators caption their videos.']);
+    if(a.topic)p.push([clean(a.topic),'Your topic in plain words. TikTok matches captions and spoken words.']);
+    aiWords(a).forEach(w=>p.push([w,'From Mr. Paul’s quick question. Narrows the videos down.']));
+    if(a.type&&a.type!=='how to')p.push([a.type,'Matches how creators label this kind of video.']);
+    words(a.tag).forEach(w=>p.push(['#'+w.replace(/^#/,'').replace(/\s/g,''),'A hashtag finds videos creators filed under that topic.']));
+    return p;},
+  lazy:a=>clean(a.topic),
+  url:q=>'https://www.tiktok.com/search?q='+enc(q),
+  how:a=>['Tap <b>Copy</b>.','Open <b>TikTok</b> and tap the search icon.','Paste and press <b>Enter</b>.','Tap the <b>Filters</b> button to pick <b>Date posted</b> for newer videos or <b>Sort by</b> most liked.','Found a good one? Tap <b>Share → Copy link</b> to keep it.'],
+  extra:(a,q)=>{const ex=exWords(a).map(w=>'-'+qt(w)).join(' ');return {t:'Strict version (paste into Google)',d:'TikTok ignores quotes and minus signs. Google doesn’t, so this finds only TikTok videos that match exactly.',q:`site:tiktok.com ${clean(a.topic)?qt(clean(a.topic)):''}${ex?' '+ex:''}`.replace(/\s+/g,' ').trim()};},
+  examples:[{label:'Tips for cleaning grout',a:{topic:'clean grout',type:'tips',tag:'cleantok',ex:'ad'}}]
+},
+wikipedia:{
+  name:'Wikipedia',ps:'Encyclopedia',ic:'📚',aiAfter:'topic',
+  tip:'Yes, Wikipedia has its own search tricks: quotes, the minus sign, intitle: and incategory:. They work right inside Wikipedia’s search box.',
+  steps:[
+    {k:'topic',coach:'exact',label:'What do you want to learn about?',type:'text',ex:'telephone · Great Barrier Reef · jazz · Apollo 11',req:true},
+    {k:'phrase',label:'Any words that must stay together? (optional)',type:'text',ex:'Thomas Edison · coral reef · civil rights',tip:PHRASE_TIP},
+    {k:'where',label:'Where should your words be?',type:'single',chips:[{v:'',l:'Anywhere in the article'},{v:'title',l:'In the article title'}]},
+    {k:'cat',label:'Only one category? (optional)',type:'text',ex:'American inventors · Dog breeds · Space probes'},
+    {k:'ex',label:'Anything to leave out? (optional)',type:'text',ex:'film, album, band',split:true}
+  ],
+  build(a){const p=[];const t=clean(a.topic);
+    if(a.where==='title'&&t)p.push([`intitle:${qt(t)}`,'Only articles with your words in the title.']);
+    else p.push(...topicPart(a,'topic','Wikipedia'));
+    p.push(...aiParts(a));
+    p.push(...phraseParts(a.phrase));
+    if(clean(a.cat))p.push([`incategory:${qt(clean(a.cat))}`,'Only articles filed in that Wikipedia category.']);
+    p.push(...minusList(a,'Removes articles with this word. Handy for names that are also films or bands.'));
+    return p;},
+  lazy:a=>clean(a.topic),
+  url:q=>'https://en.wikipedia.org/w/index.php?fulltext=1&ns0=1&search='+enc(q),
+  how:a=>['Tap <b>Copy</b>.','Go to <b>wikipedia.org</b> and click the search box.','Paste and press <b>Enter</b>. If it jumps straight to one article, click <b>Search</b> again or choose <b>Search for pages containing</b> from the list.','Not sure of a category? Open any article on your topic and scroll to the very bottom. Its categories are listed there.',SAVE_TIP],
+  examples:[{label:'American inventors linked to the telephone',a:{topic:'telephone',phrase:'',where:'',cat:'American inventors',ex:''}}]
+},
+pinterest:{
+  name:'Pinterest',ps:'Ideas & photos',ic:'📌',aiAfter:'topic',aiSingle:true,
+  tip:'Pinterest ignores quotes and minus signs. Specific words do the work, plus its Pins, Videos and Boards tabs.',
+  steps:[
+    {k:'topic',coach:'specific',label:'What ideas are you looking for?',type:'text',ex:'small backyard patio · classroom bulletin board · birthday cake · fall wreath',req:true},
+    {k:'style',label:'What kind of ideas?',type:'single',chips:[{v:'',l:'Any'},{v:'ideas',l:'Ideas'},{v:'diy',l:'DIY'},{v:'step by step',l:'Step by step'},{v:'before and after',l:'Before & after'},{v:'easy',l:'Easy'}]},
+    {k:'must',label:'Must-have details (optional)',type:'text',ex:'blue, rustic · budget · for kids',split:true},
+    {k:'ex',label:'Anything to leave out? (optional, used in the Google version)',type:'text',ex:'shop, sale',split:true}
+  ],
+  build(a){const p=[];
+    if(a.topic)p.push([clean(a.topic),'Your topic. Pinterest matches it to pin titles and boards.']);
+    aiWords(a).forEach(w=>p.push([w,'From Mr. Paul’s quick question. Each word narrows the pins.']));
+    if(a.style)p.push([a.style,'Matches how people title their pins.']);
+    words(a.must).forEach(w=>p.push([w,'Each detail word filters out pins that don’t match.']));
+    return p;},
+  lazy:a=>clean(a.topic),
+  url:q=>'https://www.pinterest.com/search/pins/?q='+enc(q),
+  how:a=>['Tap <b>Copy</b>.','Open <b>Pinterest</b> and tap the search bar.','Paste and press <b>Enter</b>.','Switch between <b>Pins</b>, <b>Videos</b> and <b>Boards</b> at the top to see different results.','Like a pin? Tap <b>Save</b> to add it to one of your boards.'],
+  extra:(a,q)=>exWords(a).length?{t:'Strict version (paste into Google)',d:'Pinterest ignores the minus sign. Google doesn’t, so this finds only pins without those words.',q:`site:pinterest.com ${q} ${exWords(a).map(w=>'-'+qt(w)).join(' ')}`}:null,
+  examples:[{label:'Small backyard patio ideas',a:{topic:'small backyard patio',style:'ideas',must:'budget',ex:''}}]
 },
 youtube:{
   name:'YouTube',ps:'Videos',ic:'🎬',aiAfter:'topic',aiSingle:true,
@@ -555,7 +671,7 @@ x:{
   examples:[{label:'Popular eclipse photos',a:{topic:'solar eclipse',phrase:'',from:'',pop:'1000',when:'',media:'media',ex:'giveaway'}}]
 }};
 const HOME_H=Math.max(0,parseInt(new URLSearchParams(location.search).get('h'),10)||0);
-const ORDER=['google','youtube','reddit','site','facebook','linkedin','amazon','x'];
+const ORDER=['google','bing','youtube','tiktok','reddit','wikipedia','site','facebook','linkedin','amazon','pinterest','x'];
 
 /* ---------- State ---------- */
 const fresh=()=>({view:'home',pid:null,a:{},cur:0,phase:null,fin:false,ai:{status:'idle',topic:'',qs:[],exclude:[]},override:null});
@@ -606,23 +722,21 @@ function fetchFollowups(topic){
 function renderHome(){
   S=fresh();
   app.classList.add('home');
-  app.style.minHeight=HOME_H?HOME_H+'px':'';
+  app.style.minHeight=''; // the bar sizes itself to match The Answer Man widget
   app.innerHTML=`
-    <div class="label">Learn...Wow! Search Master</div>
-    <h1>Find the Right Results the First Time</h1>
-    <p class="sub">Answer a few quick questions. Get a search that works.</p>
-    <div class="banner">
-      <div class="pane before">${mrPaul('sad')}<div><span class="tag">Before</span><div class="cap">“Not what I wanted.”</div></div></div>
-      <div class="pane after">${mrPaul('happy')}<div><span class="tag">After</span><div class="cap">“Found it. First try.”</div></div></div>
-    </div>
-    <p class="plat"><b>8 platforms to search:</b> Google · YouTube · Reddit · Websites · Facebook · LinkedIn · Amazon · X</p>
-    <button class="ask" id="ask" aria-expanded="false">Where do you want to search?<span class="chev">▼</span></button>
-    <div class="picker" id="picker">
-      <div class="grid">${ORDER.map(id=>`<button class="pbtn" data-p="${id}"><span class="ic">${P[id].ic}</span><span class="nm">${P[id].name}</span><span class="ps">${P[id].ps}</span></button>`).join('')}</div>
-      <div class="try">Try:
-        <a data-ex="google">CRM software with a free trial</a> ·
-        <a data-ex="linkedin">A remote marketing job</a> ·
-        <a data-ex="reddit">Air fryers: worth it?</a>
+    <div class="hbar">
+      <div class="hlabel"><span class="hico" aria-hidden="true">🧭</span><div class="hsmall">Search Any Platform the Right Way</div><div class="hbig">The Search Master</div></div>
+      <div class="htile">
+        <button class="ask" id="ask" aria-expanded="false">Where do you want to search?<span class="chev">▼</span></button>
+        <p class="plat"><b>${ORDER.length} platforms:</b> ${ORDER.map(id=>P[id].name==='A Website'?'Any website':P[id].name).join(' · ')}</p>
+        <div class="picker" id="picker">
+          <div class="grid">${ORDER.map(id=>`<button class="pbtn" data-p="${id}"><span class="ic">${P[id].ic}</span><span class="nm">${P[id].name}</span><span class="ps">${P[id].ps}</span></button>`).join('')}</div>
+          <div class="try">Try:
+            <a data-ex="google">CRM software with a free trial</a> ·
+            <a data-ex="wikipedia">American inventors linked to the telephone</a> ·
+            <a data-ex="reddit">Air fryers: worth it?</a>
+          </div>
+        </div>
       </div>
     </div>`;
   const ask=document.getElementById('ask'),pk=document.getElementById('picker');
@@ -720,7 +834,7 @@ function coachHTML(st){const k=st.k,t=clean(S.a[k]);
       <label><input type="radio" name="x_${k}" data-cx="${k}" value="" ${x?'':'checked'}> Close matches too <span>(more results, including similar wording)</span></label>
       <label><input type="radio" name="x_${k}" data-cx="${k}" value="exact" ${x?'checked':''}> Exactly “${esc(t)}” <span>(quotes: fewer, tighter results${google?'. Ads and map listings may still show similar words':''})</span></label></div>`;}
   if(st.coach==='li')return t?`<div class="cq"><b>✦ How LinkedIn reads this:</b> each title goes in quotes so it stays together${list(t).length>1?', and they’re joined with OR, so any of them counts':''}.</div>`:'';
-  if(st.coach==='specific')return t?`<div class="cq"><b>✦ Amazon doesn’t read quotes or minus signs.</b> Be specific instead: add size, power, material or style. Mr. Paul will help on the next step.</div>`:'';
+  if(st.coach==='specific')return t?`<div class="cq"><b>✦ ${esc(P[S.pid].name)} doesn’t read quotes or minus signs.</b> Be specific instead: add size, power, material or style. Mr. Paul will help on the next step.</div>`:'';
   return '';}
 function exSuggestHTML(){const list=(S.ai.exclude&&S.ai.exclude.length?S.ai.exclude:builtinExcludes(S.a[P[S.pid].aiAfter]));
   if(!list.length)return '';if(S.a.exs===undefined)S.a.exs=list.filter(e=>e.strong).map(e=>e.w);const sel=S.a.exs||[];const word=S.pid==='linkedin'?'NOT ':'-';
@@ -853,6 +967,8 @@ function explain(q){
     else if(/^-?site:/.test(low))w=low.startsWith('-')?'Leaves out that website.':'Searches only that website.';
     else if(/^-inurl:/.test(low))w='Skips pages with that in the web address.';
     else if(/^intitle:/.test(low))w='Only pages with this in the title.';
+    else if(/^incategory:/.test(low))w='Only Wikipedia articles in that category.';
+    else if(t.startsWith('#'))w='A hashtag finds posts filed under that topic.';
     else if(/^filetype:/.test(low))w='Only that type of file.';
     else if(/^(after|since):/.test(low))w='Only results after this date.';
     else if(/^from:/.test(low))w='Only posts from that account.';
